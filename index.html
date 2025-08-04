@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IdiomQuest</title>
+    <style>
+        /* --- Basic Setup & Fonts --- */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+        :root {
+            --bg-dark: #0f172a; /* slate-900 */
+            --bg-medium: #1e293b; /* slate-800 */
+            --bg-light: #334155; /* slate-700 */
+            --border-color: #475569; /* slate-600 */
+            --text-light: #f1f5f9; /* slate-100 */
+            --text-medium: #94a3b8; /* slate-400 */
+            --text-dark: #0f172a; /* slate-900 */
+            --primary: #f59e0b; /* amber-500 */
+            --primary-hover: #fbbf24; /* amber-400 */
+            --correct: #22c55e; /* green-500 */
+            --correct-border: #4ade80; /* green-400 */
+            --incorrect: #ef4444; /* red-500 */
+            --incorrect-border: #f87171; /* red-400 */
+            --secondary: #64748b; /* slate-500 */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+            padding-bottom: 5rem; /* Added padding to prevent footer overlap */
+            box-sizing: border-box;
+        }
+
+        /* --- Main Container --- */
+        .container {
+            width: 100%;
+            max-width: 42rem; /* max-w-2xl */
+            margin: auto;
+            position: relative;
+        }
+
+        /* --- Screen Styling & Animation --- */
+        .screen {
+            display: none; /* Hidden by default */
+            background-color: var(--bg-medium);
+            padding: 2rem;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: fade-in 0.5s ease-out forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* --- Home Button --- */
+        .home-button {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background-color: var(--secondary);
+            color: var(--text-light);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background-color 0.2s;
+            z-index: 10;
+        }
+
+        .home-button:hover {
+            transform: scale(1.1);
+            background-color: var(--primary);
+        }
+
+        /* --- Intro & Results Screen --- */
+        .intro-screen, .results-screen {
+            text-align: center;
+            position: relative;
+        }
+
+        .intro-screen h1, .results-screen h1 {
+            font-size: 3rem; /* text-5xl */
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .intro-screen p, .results-screen p {
+            font-size: 1.25rem; /* text-xl */
+            color: var(--text-medium);
+            margin-bottom: 1.5rem;
+        }
+        
+        .intro-screen img {
+            max-width: 100%;
+            width: 200px; /* Adjusted to a more reasonable size */
+            height: auto;
+            margin: 0 auto 2rem auto;
+            border-radius: 0.5rem; /* rounded-lg */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+        }
+        
+        .results-screen .final-score {
+            font-size: 3.75rem; /* text-6xl */
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        .start-button, .restart-button {
+            background-color: var(--primary);
+            color: var(--text-dark);
+            font-weight: 700;
+            padding: 0.75rem 2rem;
+            border-radius: 0.5rem;
+            font-size: 1.25rem;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        .start-button:hover, .restart-button:hover {
+            background-color: var(--primary-hover);
+            transform: scale(1.05);
+        }
+
+
+        /* --- Quiz Screen --- */
+         .quiz-screen {
+            position: relative;
+        }
+        
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .quiz-header .question-counter {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .quiz-header .score {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: var(--bg-light);
+            border-radius: 9999px;
+            height: 0.625rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-bar {
+            background-color: var(--primary);
+            height: 100%;
+            border-radius: 9999px;
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+
+        .question-box {
+            background-color: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .question-box .question-title {
+            font-size: 1.125rem;
+            color: var(--text-medium);
+            margin-bottom: 0.5rem;
+        }
+
+        .question-box .question-text {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .options-container button {
+            width: 100%;
+            text-align: left;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 0.5rem;
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-light);
+            color: var(--text-light);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .options-container button:not(:disabled):hover {
+            transform: scale(1.02);
+            border-color: var(--primary);
+        }
+
+        .options-container button.correct {
+            background-color: rgba(34, 197, 94, 0.8);
+            border-color: var(--correct-border);
+        }
+        
+        .options-container button.incorrect {
+            background-color: rgba(239, 68, 68, 0.8);
+            border-color: var(--incorrect-border);
+        }
+        
+        .options-container button:disabled {
+            cursor: not-allowed;
+        }
+
+        .feedback-container {
+            margin-top: 1.5rem;
+            text-align: center;
+            animation: fade-in 0.5s;
+            min-height: 80px; /* Reserve space for feedback/button */
+        }
+        
+        .feedback-container .feedback-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .feedback-container .feedback-text.correct {
+            color: var(--correct-border);
+        }
+        
+        .feedback-container .feedback-text.incorrect {
+            color: var(--incorrect-border);
+        }
+
+        .feedback-container .next-button {
+            margin-top: 1rem;
+            background-color: var(--primary);
+            color: var(--text-dark);
+            font-weight: 700;
+            padding: 0.5rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .feedback-container .next-button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* --- Footer --- */
+        footer {
+            width: 100%;
+            text-align: center;
+            color: white; /* Pure white as requested */
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Introduction Screen -->
+        <div id="intro-screen" class="screen active">
+            <h1 class="title">IdiomQuest</h1>
+            <p class="subtitle">Test your knowledge of English idioms!</p>
+            <img src="1.png" alt="IdiomQuest logo" style="max-width: 200px; height: auto;">
+            <button id="start-button" class="start-button">Start Quest</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen quiz-screen">
+            <button class="home-button" onclick="goToHome()">&#8962;</button>
+            <div class="quiz-header">
+                <h2 id="question-counter" class="question-counter"></h2>
+                <p id="score-display" class="score"></p>
+            </div>
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div class="question-box">
+                <p id="question-title" class="question-title"></p>
+                <p id="question-text" class="question-text"></p>
+            </div>
+            <div id="options-container" class="options-container"></div>
+            <div id="feedback-container" class="feedback-container"></div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen">
+            <button class="home-button" onclick="goToHome()">&#8962;</button>
+            <h1>Quest Complete!</h1>
+            <p>Your final score is:</p>
+            <p id="final-score" class="final-score"></p>
+            <button id="restart-button" class="restart-button">Play Again</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>✨✍️ Devised by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved ✍️✨</p>
+    </footer>
+
+    <script>
+        // --- Data for the Idioms (Full List) ---
+        const idiomsData = [
+            // From Image 1
+            { idiom: "Raining cats and dogs", example: "I'm soaked! I forgot my umbrella, and it's raining ____.", part1: { question: "Complete the idiom:", options: ["cats and dogs", "fish and frogs", "birds and bees"], answer: "cats and dogs" }, part2: { question: "What does 'Raining cats and dogs' mean?", options: ["Raining very heavily", "Animals are falling from the sky", "A light shower"], answer: "Raining very heavily" } },
+            { idiom: "Cry over spilled milk", example: "Yes, you made a mistake, but there's no use crying over ____.", part1: { question: "Complete the idiom:", options: ["spilled milk", "a broken glass", "lost money"], answer: "spilled milk" }, part2: { question: "What does 'Cry over spilled milk' mean?", options: ["To be upset about something that cannot be changed", "To clean up a mess", "To be sad about wasting food"], answer: "To be upset about something that cannot be changed" } },
+            { idiom: "Throw caution to the wind", example: "We threw caution to the ____ and traveled the world for a year.", part1: { question: "Complete the idiom:", options: ["wind", "fire", "sea"], answer: "wind" }, part2: { question: "What does 'Throw caution to the wind' mean?", options: ["To take a risk without worrying about consequences", "To be very careful", "To fly a kite"], answer: "To take a risk without worrying about consequences" } },
+            { idiom: "Bite the bullet", example: "I'm going to bite the ____ and finally clean out the garage this weekend.", part1: { question: "Complete the idiom:", options: ["bullet", "biscuit", "burger"], answer: "bullet" }, part2: { question: "What does 'Bite the bullet' mean?", options: ["To face something painful or difficult", "To eat something hard", "To go to the dentist"], answer: "To face something painful or difficult" } },
+            { idiom: "Devil's advocate", example: "Let me play ____ for a moment so we can identify any potential weaknesses in the plan.", part1: { question: "Complete the idiom:", options: ["devil's advocate", "angel's friend", "the bad guy"], answer: "devil's advocate" }, part2: { question: "What does 'Devil's advocate' mean?", options: ["To argue against a point to test an argument", "To be evil", "To support the opposition"], answer: "To argue against a point to test an argument" } },
+            { idiom: "Add insult to injury", example: "After I failed the exam, my teacher posted the low score for everyone to see, which just added ____.", part1: { question: "Complete the idiom:", options: ["insult to injury", "salt to the wound", "fuel to the fire"], answer: "insult to injury" }, part2: { question: "What does 'Add insult to injury' mean?", options: ["To worsen an already bad situation", "To physically hurt someone", "To apologize"], answer: "To worsen an already bad situation" } },
+            { idiom: "Bend over backwards", example: "We bent over ____ to make sure our clients were happy with the final product.", part1: { question: "Complete the idiom:", options: ["backwards", "forwards", "sideways"], answer: "backwards" }, part2: { question: "What does 'Bend over backwards' mean?", options: ["To try extremely hard to please someone", "A type of yoga pose", "To be flexible"], answer: "To try extremely hard to please someone" } },
+            { idiom: "Burning the candle at both ends", example: "Between his new job and his newborn baby, he's been burning the candle at ____.", part1: { question: "Complete the idiom:", options: ["both ends", "one end", "the middle"], answer: "both ends" }, part2: { question: "What does 'Burning the candle at both ends' mean?", options: ["To exhaust oneself by overworking", "To be wasteful with candles", "To have a bright idea"], answer: "To exhaust oneself by overworking" } },
+            { idiom: "Hit the nail on the head", example: "You hit the nail on the ____ when you said the problem is a lack of communication.", part1: { question: "Complete the idiom:", options: ["head", "point", "mark"], answer: "head" }, part2: { question: "What does 'Hit the nail on the head' mean?", options: ["To be exactly right about something", "To be good at carpentry", "To make a loud noise"], answer: "To be exactly right about something" } },
+            { idiom: "Take it with a grain of salt", example: "He tends to exaggerate, so take his stories with a ____.", part1: { question: "Complete the idiom:", options: ["grain of salt", "pinch of sugar", "spoonful of spice"], answer: "grain of salt" }, part2: { question: "What does 'Take it with a grain of salt' mean?", options: ["To be skeptical about something", "To season your food", "To accept something fully"], answer: "To be skeptical about something" } },
+            { idiom: "Let the cat out of the bag", example: "It was a surprise party, but my brother let the cat out of the ____.", part1: { question: "Complete the idiom:", options: ["bag", "box", "house"], answer: "bag" }, part2: { question: "What does 'Let the cat out of the bag' mean?", options: ["To reveal a secret", "To release an animal", "To make a mistake"], answer: "To reveal a secret" } },
+            { idiom: "Barking up the wrong tree", example: "If you think I broke the vase, you're barking up the wrong ____.", part1: { question: "Complete the idiom:", options: ["tree", "bush", "ladder"], answer: "tree" }, part2: { question: "What does 'Barking up the wrong tree' mean?", options: ["To blame the wrong person or pursue a mistaken course", "To make a lot of noise", "To climb a tree"], answer: "To blame the wrong person or pursue a mistaken course" } },
+            { idiom: "Taste of your own medicine", example: "He's always playing pranks, but he didn't like it when he got a taste of his own ____.", part1: { question: "Complete the idiom:", options: ["medicine", "food", "drink"], answer: "medicine" }, part2: { question: "What does 'Taste of your own medicine' mean?", options: ["To receive the same negative treatment you give others", "To try a new drug", "To share a meal"], answer: "To receive the same negative treatment you give others" } },
+            { idiom: "Elephant in the room", example: "His sudden resignation was the ____ at the meeting that no one wanted to discuss.", part1: { question: "Complete the idiom:", options: ["elephant in the room", "mouse in the house", "snake in the grass"], answer: "elephant in the room" }, part2: { question: "What does 'Elephant in the room' mean?", options: ["An obvious problem that is being ignored", "A large person", "A topic of great interest"], answer: "An obvious problem that is being ignored" } },
+            { idiom: "It takes two to tango", example: "He's blaming her for the argument, but it takes two to ____.", part1: { question: "Complete the idiom:", options: ["tango", "dance", "argue"], answer: "tango" }, part2: { question: "What does 'It takes two to tango' mean?", options: ["Both people in a situation are responsible", "A type of dance", "You need a partner for an activity"], answer: "Both people in a situation are responsible" } },
+            { idiom: "Every cloud has a silver lining", example: "I lost my job, but the silver ____ is that now I can go back to school.", part1: { question: "Complete the idiom:", options: ["lining", "edge", "lining"], answer: "lining" }, part2: { question: "What does 'Every cloud has a silver lining' mean?", options: ["There's something good in every bad situation", "It's about to rain", "Clouds are beautiful"], answer: "There's something good in every bad situation" } },
+            { idiom: "Put all eggs in one basket", example: "Diversify your investments; it's not wise to put all your eggs in one ____.", part1: { question: "Complete the idiom:", options: ["basket", "bowl", "box"], answer: "basket" }, part2: { question: "What does 'Put all eggs in one basket' mean?", options: ["To risk everything on one single venture", "To go grocery shopping", "To be careless with food"], answer: "To risk everything on one single venture" } },
+            // From Image 2
+            { idiom: "Cut to the chase", example: "I don't have much time, so please cut to the ____.", part1: { question: "Complete the idiom:", options: ["chase", "point", "end"], answer: "chase" }, part2: { question: "What does 'Cut to the chase' mean?", options: ["To get to the important point", "To start a movie", "To run quickly"], answer: "To get to the important point" } },
+            { idiom: "Get a second wind", example: "I was about to give up on the marathon, but I got a second ____ and finished.", part1: { question: "Complete the idiom:", options: ["wind", "chance", "breath"], answer: "wind" }, part2: { question: "What does 'Get a second wind' mean?", options: ["To regain energy after being tired", "To feel a breeze", "To have another opportunity"], answer: "To regain energy after being tired" } },
+            { idiom: "Once in a blue moon", example: "I live far from the coast, so I only go to the beach once in a ____.", part1: { question: "Complete the idiom:", options: ["blue moon", "full moon", "new moon"], answer: "blue moon" }, part2: { question: "What does 'Once in a blue moon' mean?", options: ["Something that happens very rarely", "A specific lunar event", "A sad occasion"], answer: "Something that happens very rarely" } },
+            { idiom: "Face the music", example: "After he was caught cheating, he had to go home and face the ____.", part1: { question: "Complete the idiom:", options: ["music", "consequences", "band"], answer: "music" }, part2: { question: "What does 'Face the music' mean?", options: ["To accept the consequences of your actions", "To become a musician", "To listen to a song"], answer: "To accept the consequences of your actions" } },
+            { idiom: "Jump on the bandwagon", example: "After the team won, thousands of new fans jumped on the ____.", part1: { question: "Complete the idiom:", options: ["bandwagon", "train", "bus"], answer: "bandwagon" }, part2: { question: "What does 'Jump on the bandwagon' mean?", options: ["To join a popular trend or activity", "To get on a vehicle", "To go to a parade"], answer: "To join a popular trend or activity" } },
+            { idiom: "When pigs fly", example: "He said he'll clean his room on his own. Yeah, right—that'll happen when ____.", part1: { question: "Complete the idiom:", options: ["pigs fly", "cows come home", "fish walk"], answer: "pigs fly" }, part2: { question: "What does 'When pigs fly' mean?", options: ["Something that will never happen", "A surprising event", "A farm-related dream"], answer: "Something that will never happen" } },
+            { idiom: "Ball is in your court", example: "I've given you my final offer; now the ball is in your ____.", part1: { question: "Complete the idiom:", options: ["court", "field", "hand"], answer: "court" }, part2: { question: "What does 'Ball is in your court' mean?", options: ["It is your turn to make a decision", "A term in tennis", "You are holding a ball"], answer: "It is your turn to make a decision" } },
+            { idiom: "Caught red-handed", example: "The thief was caught ____ with the stolen jewels in his pocket.", part1: { question: "Complete the idiom:", options: ["red-handed", "in the act", "by surprise"], answer: "red-handed" }, part2: { question: "What does 'Caught red-handed' mean?", options: ["To be caught doing something wrong", "To have red paint on your hands", "To be arrested"], answer: "To be caught doing something wrong" } },
+            { idiom: "Method to the madness", example: "His desk is messy, but there's a method to the ____.", part1: { question: "Complete the idiom:", options: ["madness", "mess", "chaos"], answer: "madness" }, part2: { question: "What does 'Method to the madness' mean?", options: ["There is a purpose in what seems to be chaotic", "A type of scientific method", "A crazy person's logic"], answer: "There is a purpose in what seems to be chaotic" } },
+            { idiom: "Fall head over heels", example: "They met in college and fell head over ____ for each other.", part1: { question: "Complete the idiom:", options: ["heels", "love", "feet"], answer: "heels" }, part2: { question: "What does 'Fall head over heels' mean?", options: ["To fall deeply in love", "To trip and fall", "To be clumsy"], answer: "To fall deeply in love" } },
+            { idiom: "Steal someone's thunder", example: "I was about to announce my good news, but my brother stole my ____.", part1: { question: "Complete the idiom:", options: ["thunder", "spotlight", "moment"], answer: "thunder" }, part2: { question: "What does 'Steal someone's thunder' mean?", options: ["To take credit or attention away from someone else", "To make a loud noise", "To be a storm chaser"], answer: "To take credit or attention away from someone else" } },
+            { idiom: "Back to the drawing board", example: "Our proposal was rejected, so it's back to the ____.", part1: { question: "Complete the idiom:", options: ["drawing board", "beginning", "start"], answer: "drawing board" }, part2: { question: "What does 'Back to the drawing board' mean?", options: ["To start over after a plan has failed", "To become an artist", "To do homework"], answer: "To start over after a plan has failed" } },
+            { idiom: "Burst your bubble", example: "I hate to burst your ____, but that lottery email is a scam.", part1: { question: "Complete the idiom:", options: ["bubble", "balloon", "dream"], answer: "bubble" }, part2: { question: "What does 'Burst your bubble' mean?", options: ["To shatter someone's happy beliefs with a harsh truth", "To pop a piece of gum", "To be mean to someone"], answer: "To shatter someone's happy beliefs with a harsh truth" } },
+            { idiom: "Go down in flames", example: "His ambitious startup went down in ____ after just six months.", part1: { question: "Complete the idiom:", options: ["flames", "smoke", "ashes"], answer: "flames" }, part2: { question: "What does 'Go down in flames' mean?", options: ["To fail spectacularly", "To be in a fire", "To get very angry"], answer: "To fail spectacularly" } },
+            { idiom: "Costs an arm and a leg", example: "I'd love to buy that car, but it costs an arm and a ____.", part1: { question: "Complete the idiom:", options: ["leg", "foot", "hand"], answer: "leg" }, part2: { question: "What does 'Costs an arm and a leg' mean?", options: ["It's very expensive", "A medical procedure", "It requires a lot of effort"], answer: "It's very expensive" } },
+            { idiom: "Pull someone's leg", example: "Don't be so serious! I was just pulling your ____.", part1: { question: "Complete the idiom:", options: ["leg", "arm", "hair"], answer: "leg" }, part2: { question: "What does 'Pull someone's leg' mean?", options: ["To joke or tease someone", "To physically pull on a limb", "To hurt someone"], answer: "To joke or tease someone" } },
+            // From Image 3
+            { idiom: "Spill the beans", example: "We were trying to keep the plan a secret, but Sarah spilled the ____.", part1: { question: "Complete the idiom:", options: ["beans", "tea", "secrets"], answer: "beans" }, part2: { question: "What does 'Spill the beans' mean?", options: ["To reveal a secret", "To make a mess", "To cook dinner"], answer: "To reveal a secret" } },
+            { idiom: "Go the extra mile", example: "She always goes the extra ____ for her customers.", part1: { question: "Complete the idiom:", options: ["mile", "step", "yard"], answer: "mile" }, part2: { question: "What does 'Go the extra mile' mean?", options: ["To make a special effort", "To run a long distance", "To be late"], answer: "To make a special effort" } },
+            { idiom: "Keep an eye on", example: "Can you keep an eye on my bag while I go to the restroom?", part1: { question: "Complete the idiom:", options: ["eye", "watch", "look"], answer: "eye" }, part2: { question: "What does 'Keep an eye on' mean?", options: ["To watch carefully", "To hold an eyeball", "To stare"], answer: "To watch carefully" } },
+            { idiom: "At the drop of a hat", example: "If you need help, just call me. I'll be there at the drop of a ____.", part1: { question: "Complete the idiom:", options: ["hat", "dime", "pin"], answer: "hat" }, part2: { question: "What does 'At the drop of a hat' mean?", options: ["Instantly, without hesitation", "When a hat falls", "A magic trick"], answer: "Instantly, without hesitation" } },
+            { idiom: "Hold your horses", example: "____! We need to think this through before we make a decision.", part1: { question: "Complete the idiom:", options: ["Hold your horses", "Stop your engines", "Wait a minute"], answer: "Hold your horses" }, part2: { question: "What does 'Hold your horses' mean?", options: ["To wait or be patient", "To restrain an animal", "To be quiet"], answer: "To wait or be patient" } },
+            { idiom: "Burn the midnight oil", example: "She had to burn the midnight ____ to finish her essay.", part1: { question: "Complete the idiom:", options: ["oil", "candle", "lamp"], answer: "oil" }, part2: { question: "What does 'Burn the midnight oil' mean?", options: ["To work late into the night", "To waste electricity", "To start a fire"], answer: "To work late into the night" } },
+            { idiom: "On the ball", example: "Our new intern is really on the ____; she learns very quickly.", part1: { question: "Complete the idiom:", options: ["ball", "game", "team"], answer: "ball" }, part2: { question: "What does 'On the ball' mean?", options: ["Alert and attentive", "Playing sports", "Standing on a sphere"], answer: "Alert and attentive" } },
+            { idiom: "In the same boat", example: "None of us studied for the test, so we're all in the same ____.", part1: { question: "Complete the idiom:", options: ["boat", "ship", "car"], answer: "boat" }, part2: { question: "What does 'In the same boat' mean?", options: ["To be in the same difficult situation", "To be on a watercraft", "To agree with someone"], answer: "To be in the same difficult situation" } },
+            { idiom: "As right as rain", example: "I had a bad cold, but after a few days of rest, I feel as right as ____.", part1: { question: "Complete the idiom:", options: ["rain", "sun", "a clear day"], answer: "rain" }, part2: { question: "What does 'As right as rain' mean?", options: ["To feel perfectly fine", "To be correct about the weather", "To be wet"], answer: "To feel perfectly fine" } },
+            { idiom: "Keep your chin up", example: "I know you're sad about the loss, but keep your chin ____.", part1: { question: "Complete the idiom:", options: ["up", "down", "straight"], answer: "up" }, part2: { question: "What does 'Keep your chin up' mean?", options: ["To stay positive in a tough situation", "A physical posture", "To be arrogant"], answer: "To stay positive in a tough situation" } },
+            { idiom: "Walking on eggshells", example: "I've been walking on ____ around my boss since the argument.", part1: { question: "Complete the idiom:", options: ["eggshells", "thin ice", "hot coals"], answer: "eggshells" }, part2: { question: "What does 'Walking on eggshells' mean?", options: ["To be very careful not to upset someone", "To make breakfast", "To have a delicate walk"], answer: "To be very careful not to upset someone" } },
+            { idiom: "Cut corners", example: "The company went out of business because they cut ____ on their product.", part1: { question: "Complete the idiom:", options: ["corners", "costs", "time"], answer: "corners" }, part2: { question: "What does 'Cut corners' mean?", options: ["To do something cheaply, sacrificing quality", "To make a sharp turn", "To be efficient"], answer: "To do something cheaply, sacrificing quality" } },
+            { idiom: "Burn bridges", example: "Don't quit your job by yelling at your boss; you don't want to burn ____.", part1: { question: "Complete the idiom:", options: ["bridges", "boats", "ties"], answer: "bridges" }, part2: { question: "What does 'Burn bridges' mean?", options: ["To ruin a relationship or connection", "To set a bridge on fire", "To end a journey"], answer: "To ruin a relationship or connection" } },
+            { idiom: "Miss the boat", example: "The tickets for that concert sold out in an hour; I really missed the ____.", part1: { question: "Complete the idiom:", options: ["boat", "bus", "train"], answer: "boat" }, part2: { question: "What does 'Miss the boat' mean?", options: ["To miss an opportunity", "To be late for a trip", "To not understand"], answer: "To miss an opportunity" } },
+            { idiom: "Sit on the fence", example: "You can't sit on the ____ any longer; you need to decide.", part1: { question: "Complete the idiom:", options: ["fence", "wall", "chair"], answer: "fence" }, part2: { question: "What does 'Sit on the fence' mean?", options: ["To be unable to decide", "To rest on a fence", "To watch from a distance"], answer: "To be unable to decide" } },
+            { idiom: "Make a long story short", example: "To make a long story ____, we missed our flight.", part1: { question: "Complete the idiom:", options: ["short", "brief", "quick"], answer: "short" }, part2: { question: "What does 'Make a long story short' mean?", options: ["To summarize", "To tell a short tale", "To interrupt someone"], answer: "To summarize" } },
+            { idiom: "No pain, no gain", example: "I'm sore after every workout, but no pain, no ____.", part1: { question: "Complete the idiom:", options: ["gain", "reward", "result"], answer: "gain" }, part2: { question: "What does 'No pain, no gain' mean?", options: ["You must work hard for results", "Pain is always bad", "Exercise is difficult"], answer: "You must work hard for results" } },
+            // From Image 4
+            { idiom: "Hit the road", example: "We have a long drive, so we should hit the ____ soon.", part1: { question: "Complete the idiom:", options: ["road", "trail", "highway"], answer: "road" }, part2: { question: "What does 'Hit the road' mean?", options: ["To leave or begin a journey", "To punch the pavement", "To drive fast"], answer: "To leave or begin a journey" } },
+            { idiom: "Kick the bucket", example: "My old cat finally kicked the ____ after 18 long years.", part1: { question: "Complete the idiom:", options: ["bucket", "can", "pail"], answer: "bucket" }, part2: { question: "What does 'Kick the bucket' mean?", options: ["An informal way to say 'to die'", "To kick a pail", "To get angry"], answer: "An informal way to say 'to die'" } },
+            { idiom: "Break a leg", example: "Before her first piano recital, I told her to 'break a ____!'", part1: { question: "Complete the idiom:", options: ["leg", "record", "promise"], answer: "leg" }, part2: { question: "What does 'Break a leg' mean?", options: ["A wish for good luck", "An instruction to be careful", "A threat"], answer: "A wish for good luck" } },
+            { idiom: "Piece of cake", example: "For a math expert like her, that equation was a piece of ____.", part1: { question: "Complete the idiom:", options: ["cake", "pie", "candy"], answer: "cake" }, part2: { question: "What does 'Piece of cake' mean?", options: ["Something very easy to do", "A delicious dessert", "A small portion"], answer: "Something very easy to do" } },
+            { idiom: "Fit as a fiddle", example: "My grandfather is 90, but he's as fit as a ____.", part1: { question: "Complete the idiom:", options: ["fiddle", "violin", "guitar"], answer: "fiddle" }, part2: { question: "What does 'Fit as a fiddle' mean?", options: ["To be very healthy", "To play a musical instrument", "To be small"], answer: "To be very healthy" } },
+            { idiom: "Hit the sack", example: "I'm exhausted; I think I'm going to hit the ____.", part1: { question: "Complete the idiom:", options: ["sack", "hay", "bed"], answer: "sack" }, part2: { question: "What does 'Hit the sack' mean?", options: ["To go to sleep", "To punch a bag", "To get tired"], answer: "To go to sleep" } },
+            { idiom: "Last straw", example: "Forgetting our anniversary was the last ____, so I ended the relationship.", part1: { question: "Complete the idiom:", options: ["straw", "drop", "chance"], answer: "straw" }, part2: { question: "What does 'Last straw' mean?", options: ["The final problem that makes a situation unbearable", "A drinking tube", "The end of a harvest"], answer: "The final problem that makes a situation unbearable" } },
+            { idiom: "Jump the gun", example: "He jumped the ____ and announced the news before it was confirmed.", part1: { question: "Complete the idiom:", options: ["gun", "shark", "light"], answer: "gun" }, part2: { question: "What does 'Jump the gun' mean?", options: ["To act too soon", "To start a race early", "To be impatient"], answer: "To act too soon" } },
+            { idiom: "Break the ice", example: "He told a funny joke to break the ____ when he met her parents.", part1: { question: "Complete the idiom:", options: ["ice", "silence", "tension"], answer: "ice" }, part2: { question: "What does 'Break the ice' mean?", options: ["To ease tension and start conversation", "To crack frozen water", "To be cold"], answer: "To ease tension and start conversation" } },
+            { idiom: "Call it a day", example: "We've been working for ten hours. Let's call it a ____.", part1: { question: "Complete the idiom:", options: ["day", "night", "wrap"], answer: "day" }, part2: { question: "What does 'Call it a day' mean?", options: ["To stop working", "To name a day of the week", "To finish a phone call"], answer: "To stop working" } },
+            { idiom: "Throw in the towel", example: "After trying to fix the old car for months, he threw in the ____.", part1: { question: "Complete the idiom:", options: ["towel", "sponge", "hat"], answer: "towel" }, part2: { question: "What does 'Throw in the towel' mean?", options: ["To give up or surrender", "To do laundry", "To go swimming"], answer: "To give up or surrender" } },
+            { idiom: "See eye to eye", example: "My sister and I don't see eye to ____ on politics.", part1: { question: "Complete the idiom:", options: ["eye", "face", "head"], answer: "eye" }, part2: { question: "What does 'See eye to eye' mean?", options: ["To agree with someone", "To look at someone's eyes", "To have good vision"], answer: "To agree with someone" } },
+            { idiom: "Put your foot down", example: "The kids wanted a party, but I had to put my foot ____.", part1: { question: "Complete the idiom:", options: ["down", "up", "forward"], answer: "down" }, part2: { question: "What does 'Put your foot down' mean?", options: ["To be firm in a decision", "To step on something", "To start dancing"], answer: "To be firm in a decision" } },
+            { idiom: "Out of the blue", example: "I hadn't heard from him in years, then he called me out of the ____.", part1: { question: "Complete the idiom:", options: ["blue", "sky", "nowhere"], answer: "blue" }, part2: { question: "What does 'Out of the blue' mean?", options: ["Unexpectedly", "From the ocean", "Feeling sad"], answer: "Unexpectedly" } },
+            { idiom: "On cloud nine", example: "She's been on cloud ____ ever since she got engaged.", part1: { question: "Complete the idiom:", options: ["nine", "seven", "ten"], answer: "nine" }, part2: { question: "What does 'On cloud nine' mean?", options: ["Extremely happy", "High in the sky", "In a dream"], answer: "Extremely happy" } },
+            { idiom: "Under the weather", example: "I'm not going to work today; I'm feeling a bit under the ____.", part1: { question: "Complete the idiom:", options: ["weather", "weather", "clouds"], answer: "weather" }, part2: { question: "What does 'Under the weather' mean?", options: ["Feeling slightly sick", "Being outside in the rain", "Feeling sad"], answer: "Feeling slightly sick" } },
+            // From Image 5
+            { idiom: "Don't judge a book by its cover", example: "He looks intimidating, but don't judge a book by its ____.", part1: { question: "Complete the idiom:", options: ["cover", "pages", "title"], answer: "cover" }, part2: { question: "What does 'Don't judge a book by its cover' mean?", options: ["Don't form an opinion based on appearance", "How to choose a book", "Reading is fundamental"], answer: "Don't form an opinion based on appearance" } },
+            { idiom: "Let sleeping dogs lie", example: "Don't mention that argument from last year; it's better to let sleeping dogs ____.", part1: { question: "Complete the idiom:", options: ["lie", "sleep", "rest"], answer: "lie" }, part2: { question: "What does 'Let sleeping dogs lie' mean?", options: ["To avoid bringing up a past issue", "To not disturb a sleeping animal", "To be lazy"], answer: "To avoid bringing up a past issue" } },
+            { idiom: "Beating around the bush", example: "Stop beating around the ____ and just tell me what you want.", part1: { question: "Complete the idiom:", options: ["bush", "tree", "plant"], answer: "bush" }, part2: { question: "What does 'Beating around the bush' mean?", options: ["To avoid the main point", "To be a gardener", "To walk in a circle"], answer: "To avoid the main point" } },
+            { idiom: "Kill two birds with one stone", example: "I can kill two birds with one ____ by listening to a podcast while I exercise.", part1: { question: "Complete the idiom:", options: ["stone", "rock", "pebble"], answer: "stone" }, part2: { question: "What does 'Kill two birds with one stone' mean?", options: ["To achieve two things with one action", "To be a good hunter", "To be cruel to animals"], answer: "To achieve two things with one action" } },
+            { idiom: "Bite off more than you can chew", example: "By accepting three projects at once, he's bitten off more than he can ____.", part1: { question: "Complete the idiom:", options: ["chew", "swallow", "eat"], answer: "chew" }, part2: { question: "What does 'Bite off more than you can chew' mean?", options: ["To take on too much responsibility", "To eat too much food", "To be greedy"], answer: "To take on too much responsibility" } },
+            { idiom: "Let the chips fall where they may", example: "I've done all I can. Now I just have to wait and let the chips fall where they ____.", part1: { question: "Complete the idiom:", options: ["may", "will", "can"], answer: "may" }, part2: { question: "What does 'Let the chips fall where they may' mean?", options: ["To accept the outcome, whatever it is", "To be messy with snacks", "A term in gambling"], answer: "To accept the outcome, whatever it is" } },
+            { idiom: "Actions speak louder than words", example: "He promised to help, but he didn't. Actions speak louder than ____.", part1: { question: "Complete the idiom:", options: ["words", "sounds", "promises"], answer: "words" }, part2: { question: "What does 'Actions speak louder than words' mean?", options: ["What you do is more important than what you say", "You should speak quietly", "Actions are noisy"], answer: "What you do is more important than what you say" } },
+            { idiom: "Birds of a feather flock together", example: "It's no surprise that all the artists hang out; birds of a feather ____.", part1: { question: "Complete the idiom:", options: ["flock together", "fly south", "sing sweetly"], answer: "flock together" }, part2: { question: "What does 'Birds of a feather flock together' mean?", options: ["Similar people stick together", "A type of bird", "A group of friends"], answer: "Similar people stick together" } },
+            // Added Idiom
+            { idiom: "To ghost someone", example: "We went on a few dates and I thought it was going well, but then he completely ____ me.", part1: { question: "Complete the phrase:", options: ["ghosted", "ignored", "left"], answer: "ghosted" }, part2: { question: "What does 'to ghost someone' mean?", options: ["To suddenly end all communication without explanation", "To dress up for Halloween", "To scare someone"], answer: "To suddenly end all communication without explanation" } }
+        ];
+
+        // --- DOM Element References ---
+        const introScreen = document.getElementById('intro-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+
+        const questionCounter = document.getElementById('question-counter');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionTitle = document.getElementById('question-title');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const finalScore = document.getElementById('final-score');
+
+        // --- Game State Variables ---
+        let shuffledIdioms = [];
+        let currentIndex = 0;
+        let score = 0;
+        let currentPart = 1; // 1 for part1, 2 for part2
+
+        // --- Helper function to shuffle array ---
+        function shuffleArray(array) {
+            let shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // --- Game Logic Functions ---
+        function startGame() {
+            shuffledIdioms = shuffleArray(idiomsData);
+            currentIndex = 0;
+            score = 0;
+            currentPart = 1;
+
+            introScreen.classList.remove('active');
+            resultsScreen.classList.remove('active');
+            quizScreen.classList.add('active');
+
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            // Clear previous options and feedback
+            optionsContainer.innerHTML = '';
+            feedbackContainer.innerHTML = '';
+
+            const currentIdiom = shuffledIdioms[currentIndex];
+            const questionData = (currentPart === 1) ? currentIdiom.part1 : currentIdiom.part2;
+
+            // Update UI elements
+            questionCounter.textContent = `Question ${currentIndex + 1} of ${shuffledIdioms.length}`;
+            scoreDisplay.textContent = `Score: ${score} / ${idiomsData.length * 2}`;
+            
+            const progressPercentage = ((currentIndex * 2 + (currentPart - 1)) / (shuffledIdioms.length * 2)) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            questionTitle.textContent = questionData.question;
+            questionText.textContent = (currentPart === 1) ? currentIdiom.example : `"${currentIdiom.idiom}"`;
+
+            // Create option buttons and shuffle them
+            const shuffledOptions = shuffleArray(questionData.options);
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.onclick = () => handleAnswerSelect(option, questionData.answer);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswerSelect(selectedOption, correctAnswer) {
+            const isCorrect = selectedOption === correctAnswer;
+            
+            // Disable all buttons after an answer is selected
+            const buttons = optionsContainer.getElementsByTagName('button');
+            for (let button of buttons) {
+                if (button.textContent === correctAnswer) {
+                    button.classList.add('correct');
+                } else if (button.textContent === selectedOption) {
+                    button.classList.add('incorrect');
+                }
+                button.disabled = true;
+            }
+
+            if (isCorrect) {
+                score++;
+                feedbackContainer.innerHTML = `<p class="feedback-text correct">Correct!</p>`;
+                // Automatically move to the next question after a delay
+                setTimeout(handleNext, 1500);
+            } else {
+                // Show feedback and a "Next" button for incorrect answers
+                feedbackContainer.innerHTML = `
+                    <p class="feedback-text incorrect">Not quite!</p>
+                    <button class="next-button" onclick="handleNext()">Next</button>
+                `;
+            }
+        }
+        
+        function handleNext() {
+            if (currentPart === 1) {
+                // Move to part 2 of the same idiom
+                currentPart = 2;
+                displayQuestion();
+            } else {
+                // Move to the next idiom
+                currentIndex++;
+                currentPart = 1;
+                if (currentIndex < shuffledIdioms.length) {
+                    displayQuestion();
+                } else {
+                    showResults();
+                }
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.remove('active');
+            resultsScreen.classList.add('active');
+            finalScore.textContent = `${score} / ${idiomsData.length * 2}`;
+        }
+        
+        function goToHome() {
+            quizScreen.classList.remove('active');
+            resultsScreen.classList.remove('active');
+            introScreen.classList.add('active');
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
